@@ -1,0 +1,91 @@
+1. Mapper Code — mapper.py
+#!/usr/bin/env python3
+import sys
+
+for line in sys.stdin:
+    line = line.strip()
+    fields = line.split(",")
+    
+    # Safety check (ignore bad lines)
+    if len(fields) < 11:
+        continue
+
+    winner = fields[10]  # Column 11 is the winner field
+
+    if winner != "":
+        print(f"{winner}\t1")
+
+
+2. Reducer Code — reducer.py
+#!/usr/bin/env python3
+import sys
+
+current_team = None
+current_count = 0
+
+for line in sys.stdin:
+    line = line.strip()
+    team, count = line.split("\t", 1)
+    count = int(count)
+
+    if current_team == team:
+        current_count += count
+    else:
+        if current_team:
+            print(f"{current_team}\t{current_count}")
+        current_team = team
+        current_count = count
+
+# Print the last team
+if current_team:
+    print(f"{current_team}\t{current_count}")
+
+
+3. Make Scripts Executable
+chmod +x mapper.py
+chmod +x reducer.py
+
+
+4. HDFS Folder Setup
+Create folder for input:
+hdfs dfs -mkdir /ipl
+
+Upload Matches.csv:
+hdfs dfs -put Matches.csv /ipl
+
+
+5. Run the Hadoop Streaming Job
+hadoop jar /usr/lib/hadoop-mapreduce/hadoop-streaming.jar \
+    -input /ipl/Matches.csv \
+    -output /ipl/output \
+    -mapper mapper.py \
+    -reducer reducer.py
+
+If your Hadoop path differs, update the JAR path accordingly.
+
+6. View Output
+hdfs dfs -cat /ipl/output/part-00000
+
+
+7. Project Folder Structure
+IPL-Winner-Count/
+│── mapper.py
+│── reducer.py
+│── Matches.csv
+│── run.sh (optional)
+
+
+8. Optional Run Script — run.sh
+#!/bin/bash
+
+hdfs dfs -rm -r /ipl/output
+
+hadoop jar /usr/lib/hadoop-mapreduce/hadoop-streaming.jar \
+    -input /ipl/Matches.csv \
+    -output /ipl/output \
+    -mapper mapper.py \
+    -reducer reducer.py
+
+hdfs dfs -cat /ipl/output/part-00000
+
+
